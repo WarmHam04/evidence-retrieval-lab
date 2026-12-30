@@ -1,0 +1,25 @@
+case                method      Hit@1 R@5   RR    nDCG@5  citations
+receipt             bm25        1     1.00  1.00  1.00    guide@2
+receipt             attributes  0     0.00  0.00  0.00    -
+receipt             rrf         1     1.00  1.00  1.00    guide@2
+review              bm25        1     1.00  1.00  1.00    admin@1
+review              attributes  0     0.00  0.00  0.00    -
+review              rrf         1     1.00  1.00  1.00    admin@1
+holiday             bm25        1     1.00  1.00  1.00    leave@1, guide@2
+holiday             attributes  0     0.00  0.00  0.00    -
+holiday             rrf         1     1.00  1.00  1.00    leave@1, guide@2
+cap-open            bm25        1     1.00  1.00  1.00    a@1, b@1, c@1
+cap-open            attributes  1     1.00  1.00  1.00    a@1, c@1
+cap-open            rrf         1     1.00  1.00  1.00    a@1, c@1, b@1
+cap-closed          bm25        0     1.00  0.50  0.63    a@1, b@1, c@1
+cap-closed          attributes  1     1.00  1.00  1.00    b@1, c@1
+cap-closed          rrf         1     1.00  1.00  1.00    b@1, c@1, a@1
+long-stem           bm25        0     1.00  0.33  0.50    a@1, b@1, c@1
+long-stem           attributes  1     1.00  1.00  1.00    c@1, a@1, b@1
+long-stem           rrf         0     1.00  0.50  0.63    a@1, c@1, b@1
+wrong-attribute     bm25        1     1.00  1.00  1.00    a@1, b@1, c@1
+wrong-attribute     attributes  0     0.00  0.00  0.00    b@1, c@1
+wrong-attribute     rrf         0     1.00  0.33  0.50    b@1, c@1, a@1
+missing-attribute   bm25        1     1.00  1.00  1.00    b@1, a@1, c@1
+missing-attribute   attributes  0     0.00  0.00  0.00    -
+missing-attribute   rrf         1     1.00  1.00  1.00    b@1, a@1, c@1
