@@ -1,5 +1,21 @@
 # Evidence Retrieval Lab
 
+[![Retrieval checks](https://github.com/WarmHam04/evidence-retrieval-lab/actions/workflows/test.yml/badge.svg)](https://github.com/WarmHam04/evidence-retrieval-lab/actions/workflows/test.yml)
+
+## Enterprise document search
+
+[Offline replay](enterprise/replay.html) · [中文演示与验收](enterprise/README.md) · [Spring service](enterprise/src/main/java/lab/Service.java) · [Access policy](enterprise/schema.sql) · [End-to-end tests](enterprise/smoke.py)
+
+A Spring Boot API publishes versioned updates to RabbitMQ. PostgreSQL applies row-level visibility before keyword and vector ranking. Each result carries a document ID, revision, chunk number and two channel ranks. Run the disposable integration stack with Java 21, Maven, Docker Compose and Python 3.
+
+```sh
+sh enterprise/run.sh
+```
+
+The fixture vectors come from a local BGE-small-zh-v1.5 model. All inputs are synthetic. Unseen text uses keyword search only. The suite checks update ordering, tombstones, conflicting deliveries, role inheritance and access changes across revisions.
+
+## Standalone Python reference
+
 A small offline experiment in ranking Chinese evidence. It covers two questions. Can a search return an old or inaccessible document after an update? When does a visual cue help resolve text ambiguity, and when does it push the correct record down?
 
 **Scope.** All documents, roles, features and labels are synthetic. Visual attributes are provided by hand. This project contains no client records, employer code or trained model. Its scores are regression checks on eight examples.

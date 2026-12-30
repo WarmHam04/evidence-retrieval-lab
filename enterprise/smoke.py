@@ -78,6 +78,10 @@ def run():
         assert rank is not None, (text, found)
         report.append(dict(role=role, query=text, gold=gold, rank=rank, results=found))
         print(role, text, 'rank', rank, found[0]['citation'])
+    saved = (ROOT/'replay.html').read_text(encoding='utf8').split('<script id="snapshot" type="application/json">')[1].split('</script>')[0]
+    actual = [dict(role=r['role'], query=r['query'], citation=r['results'][0]['citation'],
+                   title=r['results'][0]['title'], body=r['results'][0]['excerpt']) for r in report]
+    assert actual == json.loads(saved), 'Snapshot differs from live search results'
     # Exercise a second batch, then revoke broad read access on a new revision.
     await_result(submit(['bulk',1,'staff','批量测试','\n'.join('记录'+str(i) for i in range(51))]), 'indexed')
     assert query('staff','记录50')[0]['citation'] == 'bulk@1#51'

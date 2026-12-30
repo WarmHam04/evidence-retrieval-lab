@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence Lab · 文档检索验收</title>
+<style>
+body{margin:0;background:#f3f5f6;color:#142d37;font:15px/1.6 system-ui}main{max-width:1000px;margin:4vh auto;padding:24px}header,nav,.line{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{border-bottom:1px solid #cbd8dc;padding:0 0 16px}header b{letter-spacing:2px}header b:before{content:"▣ ";color:#08705f}a,small{color:#08705f}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1px;margin:24px 0 4px}p{color:#4a6770;margin:6px 0 22px}.grid{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}section,article{border:1px solid #d6e0e3;background:white;padding:20px;border-radius:14px}section{margin-top:16px}button{font:inherit;cursor:pointer;color:inherit;border:0;background:#eef3f5;border-radius:8px;padding:10px 12px}button[aria-pressed=true]{background:#12564f;color:white}nav{justify-content:flex-start;margin-bottom:14px}#items button{display:block;text-align:left;width:100%;margin:7px 0}article{min-height:270px}code,small{font:13px/1.6 ui-monospace,monospace}h2{font-size:19px;margin:10px 0}#citation{display:block;font-size:22px;color:#136659;margin-top:10px}blockquote{margin:14px 0 24px;border-left:4px solid #379482;padding:15px;background:#eff7f4}footer{color:#506772;font-size:13px;margin-top:16px}.line{padding:9px 0;border-top:1px solid #e1e7e9}.line b{color:#08705f}@media(max-width:730px){.grid{grid-template-columns:1fr}main{padding:14px}article{min-height:auto}}
+</style>
+<main><header><b>EVIDENCE LAB</b><a href="https://github.com/WarmHam04/evidence-retrieval-lab/actions/runs/52713761586">GitHub Actions · 运行记录 ↗</a></header>
+<h1>从问题追溯到文档版本</h1><p>六条合成查询 · 容器联调结果回放 · 无需登录。按身份筛选查询，查看首位命中的原文和切片编号。</p>
+<nav id="roles"></nav><div class="grid"><article><small id="count"></small><div id="items"></div></article>
+<article><small id="meta"></small><code id="citation"></code><h2 id="title"></h2><blockquote id="excerpt"></blockquote><div id="note"></div></article></div>
+<section><h2>更新与权限测试</h2>
+<div class="line"><span>提交新版本后重投旧版</span><b>stale · 旧版被忽略</b></div>
+<div class="line"><span>相同版本，不同正文</span><b>conflict · 不覆盖现有切片</b></div>
+<div class="line"><span>第 51 行跨越批次边界</span><b>bulk@1#51 · 可追溯</b></div>
+<div class="line"><span>第 2 版收紧为研发可读</span><b>普通用户不可见 · 研发可见</b></div></section>
+<footer>静态展示已通过的测试，筛选只改变展示内容。访问控制在服务端的 PostgreSQL 行级安全策略中执行。小样本结果不能推算业务准确率。</footer></main>
+<script id="snapshot" type="application/json">[{"role": "staff", "query": "出差怎么报销", "citation": "travel@2#1", "title": "出差费用管理", "body": "员工出行后可凭电子发票申请报销。"}, {"role": "finance", "query": "差旅内部复核", "citation": "finance@1#1", "title": "差旅报销复核", "body": "出差凭证由财务部门进行内部复核。"}, {"role": "lab", "query": "年假申请", "citation": "leave@1#1", "title": "休假管理", "body": "年假须先提交休假日期。"}, {"role": "lab", "query": "原型验收", "citation": "lab@1#1", "title": "研发评审", "body": "原型验收记录须附带测试报告。"}, {"role": "staff", "query": "住宿清单", "citation": "travel@2#2", "title": "出差费用管理", "body": "住宿清单随申请提交。"}, {"role": "staff", "query": "出行后需要提供什么票据", "citation": "travel@2#1", "title": "出差费用管理", "body": "员工出行后可凭电子发票申请报销。"}]</script>
+<script>
+const $=s=>document.getElementById(s),rows=JSON.parse($('snapshot').textContent),role={all:'全部',staff:'普通用户',finance:'财务',lab:'研发'};
+function draw(filter,active){
+ let view=rows.filter(r=>filter==='all'||r.role===filter);active=active||view[0];
+ $('roles').replaceChildren();$('items').replaceChildren();
+ for(let k of Object.keys(role)){let b=document.createElement('button');b.textContent=role[k];b.setAttribute('aria-pressed',k===filter);b.onclick=()=>draw(k);$('roles').append(b)}
+ $('count').textContent='首位命中 · '+view.length+' / '+view.length;
+ for(let r of view){let b=document.createElement('button');b.textContent=r.query;b.setAttribute('aria-pressed',r===active);b.onclick=()=>draw(filter,r);$('items').append(b)}
+ $('meta').textContent=role[active.role]+' · 首位证据';
+ $('citation').textContent=active.citation;$('title').textContent=active.title;$('excerpt').textContent=active.body;
+ let [doc,rev,chunk]=active.citation.split(/[@#]/);$('note').textContent='文档 '+doc+' 的第 '+rev+' 版，第 '+chunk+' 个切片。';
+}draw('all')
+</script></html>
