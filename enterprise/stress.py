@@ -1,11 +1,12 @@
 """Measure synthetic RabbitMQ prefetch=1 + 50-chunk JDBC batch ingestion throughput and version ordering."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import platform
 import statistics
 import time
-from smoke import call, submit
+from smoke import call, query, submit
 
 ROOT = Path(__file__).resolve().parent
 
@@ -22,24 +23,29 @@ def await_outcome(receipt):
 
 def run_stress(doc_count=60, chunks_per_doc=10):
     # 60 synthetic documents x 10 chunks = 600 chunks (12 JDBC batches of 50),
-    # plus 15 late stale v1 deliveries after v2 updates to verify monotonic revision fencing under load.
-    events = []
+    # followed by 15 late stale v1 deliveries after v2 updates to verify monotonic revision fencing.
+    primary_events = []
     for i in range(doc_count):
         key = f"sop_{i:03d}"
         audience = ("staff", "th_county", "gz_city", "gd_prov", "finance", "lab")[i % 6]
         rev = 2 if i < 15 else 1
         body = "\n".join(f"{key} 第{rev}版 第{c}条 合成业务规范切片" for c in range(1, chunks_per_doc + 1))
-        events.append(([key, rev, audience, f"合成制度_{i:03d}", body], "indexed"))
+        primary_events.append(([key, rev, audience, f"合成制度_{i:03d}", body], "indexed"))
+
+    stale_events = []
     for i in range(15):
         key = f"sop_{i:03d}"
         audience = ("staff", "th_county", "gz_city", "gd_prov", "finance", "lab")[i % 6]
         stale_body = "\n".join(f"{key} 旧版作废条目_{c}" for c in range(1, chunks_per_doc + 1))
-        events.append(([key, 1, audience, f"旧版制度_{i:03d}", stale_body], "stale"))
+        stale_events.append(([key, 1, audience, f"旧版制度_{i:03d}", stale_body], "stale"))
 
     t_start = time.perf_counter()
+    receipts = []
     with ThreadPoolExecutor(8) as pool:
-        submitted = [(pool.submit(submit, ev), expected) for ev, expected in events]
-        receipts = [(fut.result(), expected) for fut, expected in submitted]
+        batch1 = [(pool.submit(submit, ev), expected) for ev, expected in primary_events]
+        receipts.extend((fut.result(), expected) for fut, expected in batch1)
+        batch2 = [(pool.submit(submit, ev), expected) for ev, expected in stale_events]
+        receipts.extend((fut.result(), expected) for fut, expected in batch2)
 
     waits = []
     for receipt, expected in receipts:
@@ -50,7 +56,7 @@ def run_stress(doc_count=60, chunks_per_doc=10):
 
     # Verify stale v1 content never resurrected any updated v2 document.
     for role in ("prov", "city-auditor", "lab"):
-        hits = call("search?q=旧版作废条目", role)
+        hits = query(role, "旧版作废条目")
         assert not hits, f"Stale revision leaked for {role}: {hits}"
 
     total_chunks = doc_count * chunks_per_doc
@@ -68,7 +74,7 @@ def run_stress(doc_count=60, chunks_per_doc=10):
         "environment": {
             "python": platform.python_version(),
             "platform": platform.platform(),
-            "cpu_count": __import__("os").cpu_count(),
+            "cpu_count": os.cpu_count(),
         },
     }
     (ROOT / "target").mkdir(exist_ok=True)
