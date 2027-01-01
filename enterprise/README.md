@@ -1,57 +1,56 @@
-# 企业文档检索演示
+# 企业文档入库、三级权限 RLS 与混合检索演示
 
-这里使用虚构的差旅、休假与研发文档验证检索系统的版本和权限行为。服务只在回环地址监听，令牌及数据库密码公开用于一次性演示。请勿接入真实文档或部署到公网。
+这里使用完全虚构的差旅、财务、研发及省/市/县三级机构制度验证检索系统的版本幂等、行级权限和多路排序行为。服务仅绑定回环地址 `127.0.0.1`，演示口令公开且仅用于一次性容器验收，请勿接入真实客户文档或暴露至公网。
 
 ## 离线查看
 
-下载后在浏览器打开 [replay.html](replay.html)，按身份筛选六条问题。页面内嵌的首位引用、标题与片段来自固定测试集。后续联调会逐项比较实际返回值和快照，出现偏差时 CI 失败。
+在浏览器打开 [replay.html](replay.html)，按身份切换查看六条基准查询的首位引用、版本号与正文片段。CI 联调时会逐项比对实时检索结果与页面内嵌快照，不一致即失败。
 
 ## 一键运行
 
-安装 Java 21、Maven 3.8+、Python 3.9+ 和支持 Compose v2 的 Docker。进入此目录执行以下命令。
+需安装 Java 21、Maven 3.8+、Python 3.9+ 和支持 Compose v2 的 Docker。进入 `enterprise/` 目录执行：
 
 ```sh
 sh run.sh --serve
 ```
 
-启动脚本先运行 Java 测试，然后创建独立的 PostgreSQL 16、pgvector 和 RabbitMQ 4 容器。测试完成后可手工查询。Ctrl-C 停止服务并回收本次运行的容器和数据卷。去掉 --serve 可执行与 CI 相同的验收。端口为 18081、15432 和 15673。
+脚本依次执行 Java 单元测试、启动隔离的 PostgreSQL 16（`pgvector`）与 RabbitMQ 4 容器、运行功能与权限冒烟验收（[smoke.py](smoke.py)）以及 60 篇多切片并发更新与乱序旧版拦截压测（[stress.py](stress.py)）。去掉 `--serve` 即执行与 GitHub Actions 完全一致的一次性验收并自动回收容器与数据卷。端口为 `18081`、`15432` 和 `15673`。
 
-没有 Docker 时可在仓库的 [Actions](https://github.com/WarmHam04/evidence-retrieval-lab/actions/workflows/test.yml) 中打开成功的主分支运行并下载 synthetic-rankings，查看逐条返回的引用、正文、双路排名和融合分数。
+本机未启动 Docker 时，可在仓库 [Actions](https://github.com/WarmHam04/evidence-retrieval-lab/actions/workflows/test.yml) 下载 `synthetic-rankings` 构建产物，核对 `report.json`（逐条双路排名与融合分）和 `stress.json`（实测批次吞吐与环境参数）。
 
-## 演示顺序
+## 手工联调示例
 
 ```sh
-# 同一个问题，普通用户与财务用户看到的候选集不同
+# 1. 同一检索词下，普通员工与财务角色看到的候选集受 RLS 严格隔离
 for role in staff finance; do
   curl -sG http://127.0.0.1:18081/search -H "Authorization: Bearer demo-$role" \
     --data-urlencode "q=差旅内部复核"
 done
 
-# 更新文档并取得回执，当前演示数据库已经存在第 2 版
+# 2. 模拟大模型生成未带 WHERE 条件的越权 SQL：验证默认拒绝、省市县三级继承与多角色并集
+for role in no-claims county city prov city-auditor; do
+  echo "=== $role ==="
+  curl -s http://127.0.0.1:18081/unfiltered-sql -H "Authorization: Bearer demo-$role"
+  echo
+done
+
+# 3. 异步提交新版本文档并轮询回执（当前数据库已存在 travel@2）
 curl -s http://127.0.0.1:18081/documents -H 'Authorization: Bearer demo-admin' \
   -H 'Content-Type: application/json' \
   -d '{"key":"travel","revision":3,"audience":"staff","title":"费用说明","body":"行程申请请附电子凭证。"}'
 
-# 将下方 ID 替换为返回的 receipt，等待 indexed 后再搜索
-curl -s http://127.0.0.1:18081/receipts/ID -H 'Authorization: Bearer demo-admin'
+curl -s http://127.0.0.1:18081/receipts/替换为返回的receipt -H 'Authorization: Bearer demo-admin'
 curl -sG http://127.0.0.1:18081/search -H 'Authorization: Bearer demo-staff' \
   --data-urlencode 'q=电子凭证'
 ```
 
-最后一条结果应包含 travel@3#1，表示第 3 版的第 1 个切片。删除时使用更高版本并将 body 设为 null。回执为 pending 时不能假设已写入。重复版本同内容返回 duplicate，异内容返回 conflict，旧版本返回 stale。
+## 核心机制与工程边界
 
-## 实现和取舍
-
-- **异步更新**。管理员提交结构化文档。RabbitMQ 使用持久消息、发布确认、手动确认和 prefetch 1。写入器以单个事务完成版本判断、删除旧切片、分批写入和登记回执。每行一个切片，每批最多 50 条。只在提交后确认，失败重投一次，仍失败则进入 synthetic.documents.failed。死信需单独处理，其回执可能保持 pending。
-- **访问范围**。演示令牌在服务端映射到一个角色。PostgreSQL 查询账户与写入账户分离。行级安全策略用递归 CTE 从 lab、finance 向上继承 staff，两个子部门互不可见。查询事务只写入当前事务有效的角色。演示账户不能替代正式身份认证。
-- **混合检索**。数据库先限制可见行并计算 pgvector 余弦相似度。Java 使用 CompletableFuture 并行计算中文二元组 BM25 排名与向量排序，再用 RRF 常数 60 合并，对连续匹配加 0.001，最多返回八条。未参与通道排名为 0。演示扫描可见集合，适用于小规模回归。
-- **向量来源**。13 条虚构文本及问题使用 BAAI/bge-small-zh-v1.5 的 512 维归一化 CLS 表示。模型推理与服务解耦。修改 fixtures.json 后可用本地模型重新生成向量。缺少预计算向量的内容仅走关键词通道。
+- **消息反压与版本幂等**。RabbitMQ 开启持久化消息、发布确认、手动 Ack 与 `prefetch=1` 反压。写入端在单事务内通过 `WHERE revisions.rev < excluded.rev` 拦截旧版本（`stale`）、识别同版本幂等重投（`duplicate`）与同版本异内容冲突（`conflict`），按最多 50 Chunks/批执行 JDBC 批处理；正文为 `null` 时作为墓碑删除切片并保留版本水位，防止迟到的旧消息复活已删文档。连续失败进入死信队列 `synthetic.documents.failed`。
+- **省-市-县三级组织继承、物化视图与越权 SQL 阻断**。[schema.sql](schema.sql) 通过递归 CTE 构建权限物化视图 `role_scope_mv`（支持 `gd_prov → gz_city → th_county → staff` 三级纵向继承及 `gz_city,finance` 多角色权限并集）。查询端与写入端数据库账号分离，`chunks` 表对只读账号强制启用 RLS：当 `lab.roles` 为空时**默认拒绝（返回 0 行）**；即便上层（如 Text2SQL）执行完全不带 `WHERE` 过滤的 `SELECT ... FROM chunks`，数据库侧依然强制只返回当前身份可见范围内的记录。
+- **双路并行混合检索**。数据库先过滤出可见切片并计算 `pgvector` 余弦相似度，Java 侧使用 `CompletableFuture` 并行计算中文二元组 BM25 排名与向量排名，再按 RRF（`k=60`）加连续短语匹配偏置合并排序。完整三阶段字段提权、标题 Shingle 与别名归一消融见仓库根目录 [ablation.py](../ablation.py)。
+- **离线特征生成**。13 条基础虚构切片与查询向量由 `BAAI/bge-small-zh-v1.5` 离线编码保存在 `demo-vectors.json`；未预置向量的动态新文本自动降级走关键词通道。
 
 ```sh
-# 在已有 torch 和 transformers 的 Python 环境执行
 python3 prepare_vectors.py /path/to/bge-small-zh-v1.5
 ```
-
-## 验收范围
-
-[smoke.py](smoke.py) 覆盖修订、重复、乱序、删除后旧消息重投、角色继承、越权请求、跨批 51 行写入和改版收紧权限。六个查询用于逐条检查，规模不足以证明准确率提升或吞吐量。这里没有使用原单位数据，也没有声称复现原有的消息总线、在线模型、OCR 或生产环境。

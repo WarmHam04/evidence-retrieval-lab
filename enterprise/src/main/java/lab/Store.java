@@ -89,12 +89,14 @@ final class Store {
         return "indexed";
     }
 
-    List<Ranker.Hit> search(String audience, String q) throws SQLException {
+    List<Ranker.Hit> search(String rolesCsv, String q) throws SQLException {
         List<Ranker.Chunk> visible = new ArrayList<>();
         try (var c=DriverManager.getConnection(url, "demo_reader", "synthetic-reader")) {
             c.setAutoCommit(false);
-            try (var s=c.prepareStatement("SELECT set_config('lab.audience',?,true)")) {
-                s.setString(1,audience); s.execute();
+            if (rolesCsv != null && !rolesCsv.isBlank()) {
+                try (var s=c.prepareStatement("SELECT set_config('lab.roles',?,true)")) {
+                    s.setString(1,rolesCsv); s.execute();
+                }
             }
             try (var s=c.prepareStatement("SELECT doc,rev,part,title,body,1-(embedding <=> ?::vector) FROM chunks")) {
                 s.setString(1,vector(q));
@@ -108,5 +110,24 @@ final class Store {
         var lexical=CompletableFuture.supplyAsync(()->Ranker.lexical(q,visible));
         var dense=CompletableFuture.supplyAsync(()->Ranker.semantic(visible));
         return Ranker.combine(q,visible,lexical.join(),dense.join());
+    }
+
+    List<String> unfilteredCitations(String rolesCsv) throws SQLException {
+        List<String> docs = new ArrayList<>();
+        try (var c=DriverManager.getConnection(url, "demo_reader", "synthetic-reader")) {
+            c.setAutoCommit(false);
+            if (rolesCsv != null && !rolesCsv.isBlank()) {
+                try (var s=c.prepareStatement("SELECT set_config('lab.roles',?,true)")) {
+                    s.setString(1,rolesCsv); s.execute();
+                }
+            }
+            // Deliberately omits any WHERE predicate to test PostgreSQL RLS enforcement against Text2SQL leaks.
+            try (var s=c.prepareStatement("SELECT DISTINCT doc || '@' || rev FROM chunks ORDER BY 1");
+                 var r=s.executeQuery()) {
+                while (r.next()) docs.add(r.getString(1));
+            }
+            c.commit();
+        }
+        return docs;
     }
 }

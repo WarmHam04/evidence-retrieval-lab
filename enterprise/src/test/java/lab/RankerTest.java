@@ -29,7 +29,12 @@ class RankerTest {
 
     @Test void validateBeforeQueue() {
         assertThat(new Service.Document("demo",1,"lab","title",null).valid()).isTrue();
+        assertThat(new Service.Document("demo",1,"gd_prov","title","text").valid()).isTrue();
+        assertThat(new Service.Document("demo",1,"gz_city","title","text").valid()).isTrue();
+        assertThat(new Service.Document("demo",1,"th_county","title","text").valid()).isTrue();
         assertThat(new Service.Document("demo",1,"admin","title","text").valid()).isFalse();
         assertThat(new Service.Document("demo",0,"lab","title","text").valid()).isFalse();
+        assertThat(Service.ACCESS).containsEntry("Bearer demo-city-auditor", "gz_city,finance")
+                .containsEntry("Bearer demo-no-claims", "");
     }
 }

@@ -14,8 +14,17 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class Service {
     private static final String QUEUE="synthetic.documents";
-    private static final Map<String,String> ACCESS=Map.of(
-            "Bearer demo-staff","staff","Bearer demo-finance","finance","Bearer demo-lab","lab");
+    static final Set<String> AUDIENCES=Set.of(
+            "staff","lab","finance","th_county","gz_city","gd_prov");
+    static final Map<String,String> ACCESS=Map.of(
+            "Bearer demo-staff","staff",
+            "Bearer demo-finance","finance",
+            "Bearer demo-lab","lab",
+            "Bearer demo-county","th_county",
+            "Bearer demo-city","gz_city",
+            "Bearer demo-prov","gd_prov",
+            "Bearer demo-city-auditor","gz_city,finance",
+            "Bearer demo-no-claims","");
     private final Store store;
     private final ObjectMapper json;
     private final Connection connection;
@@ -25,7 +34,7 @@ public class Service {
     public record Document(String key, long revision, String audience, String title, String body) {
         boolean valid() {
             return key!=null && key.matches("[a-zA-Z0-9_-]{1,64}") && revision>0 && audience!=null
-                    && ACCESS.containsValue(audience) && title!=null && !title.isBlank() && title.length()<=200
+                    && AUDIENCES.contains(audience) && title!=null && !title.isBlank() && title.length()<=200
                     && (body==null || (!body.isBlank() && body.length()<=100000));
         }
     }
@@ -84,10 +93,21 @@ public class Service {
     @GetMapping("/search")
     public List<Ranker.Hit> search(@RequestHeader("Authorization") String token,@RequestParam String q)
             throws Exception {
-        String role=ACCESS.get(token);
-        if (role==null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        String roles=ACCESS.get(token);
+        if (roles==null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (q.isBlank() || q.length()>200) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        return store.search(role,q.strip());
+        return store.search(roles,q.strip());
+    }
+
+    /**
+     * Executes an unfiltered SELECT with no application WHERE clause (modeling an over-privileged
+     * LLM-generated Text2SQL query) to verify database-side RLS default-deny and multi-role union.
+     */
+    @GetMapping("/unfiltered-sql")
+    public List<String> unfilteredSql(@RequestHeader("Authorization") String token) throws Exception {
+        String roles=ACCESS.get(token);
+        if (roles==null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        return store.unfilteredCitations(roles);
     }
 
     @GetMapping("/ready")

@@ -88,10 +88,34 @@ def run():
     await_result(submit(['bulk',2,'lab','批量测试','记录51']), 'indexed')
     assert not query('staff','记录51')
     assert query('lab','记录51')[0]['citation'] == 'bulk@2#1'
+
+    # Exercise 3-tier org hierarchy (gd_prov -> gz_city -> th_county -> staff),
+    # multi-role union (gz_city,finance), and default-deny unfiltered SQL (Text2SQL guard).
+    for event in [
+        ['county_ops', 1, 'th_county', '县级网点台账', '天河网点月度终端巡检核验记录。'],
+        ['city_plan', 1, 'gz_city', '市级调度方案', '广州市区级仓储调拨与复核计划。'],
+        ['prov_audit', 1, 'gd_prov', '省级监管通报', '广东省中心跨市专卖督查通报摘要。'],
+    ]:
+        await_result(submit(event), 'indexed')
+
+    assert call('unfiltered-sql', 'no-claims') == [], 'Unset session claims must default-deny all rows'
+    assert not query('no-claims', '报销')
+
+    county_visible = set(call('unfiltered-sql', 'county'))
+    city_visible = set(call('unfiltered-sql', 'city'))
+    prov_visible = set(call('unfiltered-sql', 'prov'))
+    auditor_visible = set(call('unfiltered-sql', 'city-auditor'))
+
+    assert {'travel@2', 'leave@1', 'county_ops@1'} == county_visible, county_visible
+    assert {'travel@2', 'leave@1', 'county_ops@1', 'city_plan@1'} == city_visible, city_visible
+    assert {'travel@2', 'leave@1', 'county_ops@1', 'city_plan@1', 'prov_audit@1'} == prov_visible, prov_visible
+    # Multi-role union: city-auditor (gz_city + finance) sees municipal+county+staff union finance, but NOT prov or lab.
+    assert {'travel@2', 'leave@1', 'county_ops@1', 'city_plan@1', 'finance@1'} == auditor_visible, auditor_visible
+
     (ROOT/'target').mkdir(exist_ok=True)
     (ROOT/'target/report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print('Hit@1', sum(r['rank']==1 for r in report), '/', len(report))
-    print('PASS versions, tombstones, conflicts, access changes, citations and batching')
+    print('PASS versions, tombstones, conflicts, 3-tier RLS, multi-role union, unfiltered-SQL guard and batching')
 
 
 if __name__ == '__main__':

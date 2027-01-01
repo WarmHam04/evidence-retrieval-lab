@@ -19,6 +19,7 @@ docker compose -p "$project" up -d --wait
 java -jar target/evidence-service-1.0.0.jar >target/server.log 2>&1 &
 server=$!
 python3 smoke.py || { tail -60 target/server.log; exit 1; }
+python3 stress.py || { tail -60 target/server.log; exit 1; }
 if [ "${1:-}" = "--serve" ]; then
     echo "Ready at http://127.0.0.1:18081, press Ctrl-C to stop"
     wait "$server"

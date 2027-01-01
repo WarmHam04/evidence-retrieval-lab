@@ -26,4 +26,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-rankings
-          path: enterprise/target/report.json
+          path: |
+            enterprise/target/report.json
+            enterprise/target/stress.json

@@ -1,0 +1,61 @@
+{
+  "aliases": {
+    "报销单": "电子发票",
+    "费用凭据": "电子发票",
+    "省中心": "省级节点",
+    "市局": "市级节点",
+    "网点": "终端门店",
+    "专卖督查": "专项核查",
+    "作废": "撤回归档"
+  },
+  "hierarchy": {
+    "staff": null,
+    "lab": "staff",
+    "finance": "staff",
+    "th_county": "staff",
+    "gz_city": "th_county",
+    "gd_prov": "gz_city"
+  },
+  "documents": [
+    {"key": "doc_travel", "rev": 1, "audience": "staff", "code": "粤虚办〔2025〕03号", "title": "差旅申请旧规", "domain": "综合行政", "entities": ["纸质签批"], "body": "出差前填写纸质表单并由前台留存。"},
+    {"key": "doc_travel", "rev": 2, "audience": "staff", "code": "粤虚办〔2026〕08号", "title": "差旅电子发票核销规范", "domain": "综合行政", "entities": ["电子发票", "差旅核销"], "body": "员工结束公务行程后七日内提交核销凭证与住宿明细，系统自动校验税号。"},
+    {"key": "doc_travel_distract", "rev": 1, "audience": "staff", "code": "粤虚办〔2026〕09号", "title": "零星办公用品采购说明", "domain": "综合行政", "entities": ["耗材采购", "电子发票"], "body": "采购提交时限为三日内，出差或驻点领用耗材均须在时限内交齐供应商发票与验收单。"},
+    {"key": "doc_fin_audit", "rev": 1, "audience": "finance", "code": "粤虚财〔2026〕04号", "title": "跨市资金结算异常复核细则", "domain": "财务内控", "entities": ["资金结算", "电子发票", "人工复核"], "body": "单笔超限结算须由财务复核岗核验合同台账与原始票据，留存双人签字记录。"},
+    {"key": "doc_fin_monthly", "rev": 1, "audience": "finance", "code": "粤虚财〔2026〕05号", "title": "月度常规结算对账清单", "domain": "财务内控", "entities": ["资金结算", "电子发票"], "body": "每月末对常规单笔结算与超限结算汇总统计，核对银行回单与账面余额。"},
+    {"key": "doc_fin_budget", "rev": 1, "audience": "finance", "code": "粤虚财〔2026〕11号", "title": "年度预算调剂审批口径", "domain": "财务内控", "entities": ["预算调剂", "科目变更"], "body": "跨季度科目变更需提交余额说明与部门负责人签章，不得事后补录。"},
+    {"key": "doc_county_ops", "rev": 1, "audience": "th_county", "code": "穗天虚〔2026〕02号", "title": "终端门店月度巡检台账规范", "domain": "基层巡检", "entities": ["终端门店", "月度巡检"], "body": "基层人员每月核对辖区经营户证照状态与陈列合规项，当日同步登记记录。"},
+    {"key": "doc_county_distract", "rev": 1, "audience": "th_county", "code": "穗天虚〔2026〕05号", "title": "基层消防器材巡检登记", "domain": "基层巡检", "entities": ["消防器材", "月度巡检"], "body": "每月巡检辖区办公点灭火器压力与有效期限，现场填写巡检登记表。"},
+    {"key": "doc_city_dispatch", "rev": 1, "audience": "gz_city", "code": "穗虚调〔2026〕14号", "title": "市级节点仓储分拣与跨区调拨方案", "domain": "物流调度", "entities": ["市级节点", "跨区调拨"], "body": "当区县库存低于安全线时统筹补货，二十四小时内完成出库确认。"},
+    {"key": "doc_city_shift", "rev": 1, "audience": "gz_city", "code": "穗虚调〔2026〕19号", "title": "市级节点节假日应急值守排班", "domain": "物流调度", "entities": ["市级节点", "应急值守"], "body": "法定假日期间库存低于安全线预警由值守双岗接听，十六时前汇总出库异常。"},
+    {"key": "doc_prov_supervise", "rev": 1, "audience": "gd_prov", "code": "粤虚督〔2026〕21号", "title": "省级节点跨市专项核查通报机制", "domain": "省级监管", "entities": ["省级节点", "专项核查"], "body": "针对跨市异常流向线索下发协查工单，限期五个工作日反馈处置结果。"},
+    {"key": "doc_prov_arch", "rev": 1, "audience": "gd_prov", "code": "粤虚信〔2026〕07号", "title": "省级节点主数据归集接口标准", "domain": "数据治理", "entities": ["省级节点", "接口幂等"], "body": "各下属机构每日凌晨增量推送台账变更事件，消费端按版本号去重入库。"},
+    {"key": "doc_prov_report", "rev": 1, "audience": "gd_prov", "code": "粤虚督〔2026〕22号", "title": "跨市协查工单月报统计口径", "domain": "省级监管", "entities": ["省级节点", "统计月报"], "body": "每月汇总各市协查工单反馈期限达标率与跨市线索办结数量。"},
+    {"key": "doc_lab_rag", "rev": 1, "audience": "lab", "code": "粤虚研〔2026〕06号", "title": "知识库混合检索评测基线规程", "domain": "AI研发", "entities": ["混合检索", "回归评测"], "body": "调整分词或排序参数前须在冻结问题集上记录首位命中率与引用版本一致性。"},
+    {"key": "doc_lab_rls", "rev": 1, "audience": "lab", "code": "粤虚研〔2026〕10号", "title": "智能问数行级权限阻断验证规程", "domain": "AI研发", "entities": ["行级权限", "越权阻断"], "body": "生成式查询必须使用只读受限账号执行，依靠数据库策略强制拦截跨机构访问。"},
+    {"key": "doc_archive_rule", "rev": 1, "audience": "staff", "code": "粤虚档〔2026〕15号", "title": "电子公文撤回归档与版本留痕细则", "domain": "综合行政", "entities": ["撤回归档", "版本留痕"], "body": "已发布公文撤销时新版本正文置空写入墓碑标记，严禁迟到旧消息覆盖当前版本。"},
+    {"key": "doc_archive_notice", "rev": 1, "audience": "staff", "code": "粤虚档〔2026〕16号", "title": "历史公文年度整理移交清单", "domain": "综合行政", "entities": ["年度移交", "版本留痕"], "body": "每年底核对已发布公文目录与旧消息备份盘，填写档案室移交清册。"},
+    {"key": "doc_leave", "rev": 1, "audience": "staff", "code": "粤虚人〔2026〕01号", "title": "员工带薪年休假线上申报办法", "domain": "人事管理", "entities": ["年休假", "线上申报"], "body": "休假应提前三个工作日在人事系统填报起止日期，获批后自动同步考勤台账。"},
+    {"key": "doc_security", "rev": 1, "audience": "staff", "code": "粤虚安〔2026〕12号", "title": "终端弱口令排查与双因子认证要求", "domain": "信息安全", "entities": ["双因子认证", "口令策略"], "body": "内部业务系统统一启用多因素登录校验，禁止在脚本或日志中明文保存访问令牌。"},
+    {"key": "doc_removed", "rev": 1, "audience": "staff", "code": "粤虚办〔2024〕99号", "title": "临时手工台账填报通知", "domain": "综合行政", "entities": ["手工台账"], "body": "各部门每周五报送纸质手工台账。"},
+    {"key": "doc_removed", "rev": 2, "audience": "staff", "code": "粤虚办〔2024〕99号", "title": "临时手工台账填报通知", "domain": "综合行政", "entities": [], "body": null}
+  ],
+  "queries": [
+    {"id": "q01_alias_invoice", "roles": ["staff"], "query": "差旅报销单核销规范", "gold": ["doc_travel"]},
+    {"id": "q02_doc_code_exact", "roles": ["staff"], "query": "粤虚档〔2026〕15号 的具体要求", "gold": ["doc_archive_rule"]},
+    {"id": "q03_alias_archive", "roles": ["staff"], "query": "已发布公文作废后怎么防旧消息覆盖", "gold": ["doc_archive_rule"]},
+    {"id": "q04_title_shingle_security", "roles": ["staff"], "query": "双因子认证要求", "gold": ["doc_security"]},
+    {"id": "q05_county_alias_store", "roles": ["th_county"], "query": "辖区网点月度巡检台账登记", "gold": ["doc_county_ops"]},
+    {"id": "q06_city_inherits_county", "roles": ["gz_city"], "query": "终端门店月度巡检台账规范", "gold": ["doc_county_ops"]},
+    {"id": "q07_city_alias_dispatch", "roles": ["gz_city"], "query": "市局库存低于安全线怎么跨区调拨", "gold": ["doc_city_dispatch"]},
+    {"id": "q08_prov_alias_supervise", "roles": ["gd_prov"], "query": "省中心跨市专卖督查通报反馈期限", "gold": ["doc_prov_supervise"]},
+    {"id": "q09_prov_code_lookup", "roles": ["gd_prov"], "query": "查询 粤虚信〔2026〕07号 去重规则", "gold": ["doc_prov_arch"]},
+    {"id": "q10_multirole_finance_union", "roles": ["gz_city", "finance"], "query": "单笔超限结算异常复核怎么核验费用凭据", "gold": ["doc_fin_audit"]},
+    {"id": "q11_multirole_city_union", "roles": ["gz_city", "finance"], "query": "穗虚调〔2026〕19号 假日值守上报时间", "gold": ["doc_city_shift"]},
+    {"id": "q12_finance_budget", "roles": ["finance"], "query": "年度预算调剂审批口径", "gold": ["doc_fin_budget"]},
+    {"id": "q13_lab_rls_guard", "roles": ["lab"], "query": "智能问数行级权限阻断跨机构访问", "gold": ["doc_lab_rls"]},
+    {"id": "q14_lab_hybrid_eval", "roles": ["lab"], "query": "知识库混合检索评测基线", "gold": ["doc_lab_rag"]},
+    {"id": "q15_leave_policy", "roles": ["th_county"], "query": "带薪年休假线上申报提前几天", "gold": ["doc_leave"]},
+    {"id": "q16_colloquial_deadline", "roles": ["staff"], "query": "出差交报销单时限", "gold": ["doc_travel"]},
+    {"id": "q17_alias_overtrigger", "roles": ["staff"], "query": "作废旧公文归档与差旅留存", "gold": ["doc_travel"]}
+  ]
+}
