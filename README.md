@@ -1,10 +1,28 @@
 # Evidence Retrieval Lab
 
-> Reproducible enterprise RAG & multimodal evidence retrieval testbed on synthetic data: RabbitMQ backpressure ingestion, PostgreSQL 3-tier RLS + materialized permission views, `pgvector` + BM25 RRF fusion, and auditable per-query ablations.
+> Test whether a search system returns the right source, respects access rules and keeps deleted documents out of the index. Every example uses synthetic data.
 
 [![Retrieval checks](https://github.com/WarmHam04/evidence-retrieval-lab/actions/workflows/test.yml/badge.svg)](https://github.com/WarmHam04/evidence-retrieval-lab/actions/workflows/test.yml)
 
 **Quick links:** [Interactive Citation Replay](enterprise/replay.html) · [中文演示与验收](enterprise/README.md) · [Spring Boot Service](enterprise/src/main/java/lab/Service.java) · [3-Tier RLS & Materialized View](enterprise/schema.sql) · [End-to-End Smoke & SQL Guard](enterprise/smoke.py) · [Batch Stress Test](enterprise/stress.py) · [3-Stage Hybrid Ablation](ablation.py)
+
+## Start with a failure case
+
+A query mentions both travel and cancellation. Expanding the cancellation term promotes an archive rule above the intended travel policy. Inspect [query 17](ablation_fixtures.json) and compare the rankings from four retrieval pipelines.
+
+| Synthetic benchmark · 17 queries | Body BM25 | Metadata | Plain RRF | Three-stage hybrid |
+| --- | ---: | ---: | ---: | ---: |
+| Correct first result | 8 | 13 | 11 | 16 |
+
+These hand-built cases test specific failure modes. They cannot estimate production accuracy.
+
+```sh
+# Offline, Python 3.9+ with no extra packages
+python3 -m unittest -v
+python3 ablation.py
+```
+
+**Follow a citation through the system** · [Versioned ingestion](enterprise/README.md) → [row visibility](enterprise/schema.sql) → [retrieval](enterprise/src/main/java/lab/Service.java) → [citation replay](enterprise/replay.html). The service uses live embedding search. The offline fixture suite is a separate, deterministic test.
 
 ---
 
